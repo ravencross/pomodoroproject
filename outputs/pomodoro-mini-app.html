@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pomodoro Mini</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f4ed;
+      --panel: #fffaf0;
+      --ink: #1f2a2e;
+      --muted: #6b746f;
+      --accent: #cf4e44;
+      --accent-strong: #a92f29;
+      --line: #ded7c9;
+      --green: #2f7d65;
+      --shadow: 0 20px 50px rgba(58, 44, 33, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      align-items: center;
+      background:
+        linear-gradient(135deg, rgba(47, 125, 101, 0.10), transparent 34%),
+        radial-gradient(circle at 80% 12%, rgba(207, 78, 68, 0.14), transparent 30%),
+        var(--bg);
+      color: var(--ink);
+      display: flex;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      max-width: 440px;
+      padding: 24px;
+      width: min(100%, 440px);
+    }
+
+    header {
+      align-items: center;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      font-size: 1.05rem;
+      letter-spacing: 0;
+      margin: 0;
+    }
+
+    .rounds {
+      color: var(--muted);
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .mode-tabs {
+      background: #eee7db;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      margin-bottom: 26px;
+    }
+
+    .tab {
+      background: transparent;
+      border: 0;
+      border-radius: 6px;
+      color: var(--muted);
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.88rem;
+      min-height: 40px;
+      padding: 8px 6px;
+      transition: background 160ms ease, color 160ms ease;
+    }
+
+    .tab[aria-selected="true"] {
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: 0 1px 8px rgba(58, 44, 33, 0.08);
+    }
+
+    .timer-wrap {
+      display: grid;
+      place-items: center;
+      margin: 0 auto 28px;
+      max-width: 290px;
+      position: relative;
+    }
+
+    svg {
+      display: block;
+      height: auto;
+      width: 100%;
+    }
+
+    .track {
+      fill: none;
+      stroke: #eadfce;
+      stroke-width: 10;
+    }
+
+    .progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-linecap: round;
+      stroke-width: 10;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+      transition: stroke-dashoffset 220ms linear, stroke 180ms ease;
+    }
+
+    .timer-face {
+      align-items: center;
+      display: flex;
+      flex-direction: column;
+      inset: 0;
+      justify-content: center;
+      position: absolute;
+      text-align: center;
+    }
+
+    .time {
+      font-size: clamp(3.2rem, 18vw, 4.8rem);
+      font-variant-numeric: tabular-nums;
+      font-weight: 750;
+      line-height: 0.95;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 12px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 44px;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .primary,
+    .secondary,
+    .icon-button {
+      align-items: center;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      font: inherit;
+      font-weight: 700;
+      justify-content: center;
+      min-height: 46px;
+      transition: transform 130ms ease, background 160ms ease, border-color 160ms ease;
+    }
+
+    .primary {
+      background: var(--accent);
+      border: 1px solid var(--accent);
+      color: white;
+    }
+
+    .primary:hover {
+      background: var(--accent-strong);
+      border-color: var(--accent-strong);
+    }
+
+    .secondary,
+    .icon-button {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
+
+    .secondary:hover,
+    .icon-button:hover {
+      background: #f2ebdd;
+    }
+
+    .primary:active,
+    .secondary:active,
+    .icon-button:active,
+    .tab:active {
+      transform: translateY(1px);
+    }
+
+    .icon-button svg {
+      height: 20px;
+      width: 20px;
+    }
+
+    .settings {
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 14px;
+      padding-top: 20px;
+    }
+
+    .setting {
+      align-items: center;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .stepper {
+      align-items: center;
+      display: grid;
+      grid-template-columns: 34px 48px 34px;
+      gap: 6px;
+    }
+
+    .stepper button {
+      background: #f2ebdd;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 1.15rem;
+      height: 34px;
+      line-height: 1;
+    }
+
+    .stepper input {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--ink);
+      font: inherit;
+      height: 34px;
+      text-align: center;
+      width: 48px;
+    }
+
+    .toggle-row {
+      align-items: center;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toggle {
+      align-items: center;
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    .toggle input {
+      accent-color: var(--green);
+      height: 18px;
+      width: 18px;
+    }
+
+    @media (max-width: 420px) {
+      body {
+        align-items: stretch;
+        padding: 12px;
+      }
+
+      .app {
+        align-self: center;
+        padding: 18px;
+      }
+
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .controls {
+        grid-template-columns: 1fr 44px;
+      }
+
+      .secondary {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="Pomodoro timer">
+    <header>
+      <h1>Pomodoro Mini</h1>
+      <div class="rounds" id="rounds">0 focus sessions</div>
+    </header>
+
+    <div class="mode-tabs" role="tablist" aria-label="Timer mode">
+      <button class="tab" role="tab" aria-selected="true" data-mode="focus">Focus</button>
+      <button class="tab" role="tab" aria-selected="false" data-mode="short">Short</button>
+      <button class="tab" role="tab" aria-selected="false" data-mode="long">Long</button>
+    </div>
+
+    <section class="timer-wrap" aria-live="polite">
+      <svg viewBox="0 0 220 220" aria-hidden="true">
+        <circle class="track" cx="110" cy="110" r="94"></circle>
+        <circle class="progress" id="progress" cx="110" cy="110" r="94"></circle>
+      </svg>
+      <div class="timer-face">
+        <div class="time" id="time">25:00</div>
+        <div class="status" id="status">Ready to focus</div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button class="primary" id="start">Start</button>
+      <button class="secondary" id="skip">Skip</button>
+      <button class="icon-button" id="reset" aria-label="Reset timer" title="Reset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+          <path d="M3 3v6h6"></path>
+        </svg>
+      </button>
+    </div>
+
+    <section class="settings" aria-label="Timer settings">
+      <div class="setting">
+        <label for="focusLength">Focus minutes</label>
+        <div class="stepper">
+          <button data-step="focusLength" data-delta="-1" aria-label="Decrease focus minutes">-</button>
+          <input id="focusLength" inputmode="numeric" min="1" max="90" value="25">
+          <button data-step="focusLength" data-delta="1" aria-label="Increase focus minutes">+</button>
+        </div>
+      </div>
+      <div class="setting">
+        <label for="shortLength">Short break</label>
+        <div class="stepper">
+          <button data-step="shortLength" data-delta="-1" aria-label="Decrease short break">-</button>
+          <input id="shortLength" inputmode="numeric" min="1" max="30" value="5">
+          <button data-step="shortLength" data-delta="1" aria-label="Increase short break">+</button>
+        </div>
+      </div>
+      <div class="setting">
+        <label for="longLength">Long break</label>
+        <div class="stepper">
+          <button data-step="longLength" data-delta="-1" aria-label="Decrease long break">-</button>
+          <input id="longLength" inputmode="numeric" min="1" max="60" value="15">
+          <button data-step="longLength" data-delta="1" aria-label="Increase long break">+</button>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <label class="toggle" for="autoStart">
+          <input id="autoStart" type="checkbox">
+          Auto-start next timer
+        </label>
+        <label class="toggle" for="sound">
+          <input id="sound" type="checkbox" checked>
+          Sound
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const modes = {
+      focus: { input: "focusLength", label: "Focus", status: "Time to focus", color: "#cf4e44" },
+      short: { input: "shortLength", label: "Short break", status: "Take a quick break", color: "#2f7d65" },
+      long: { input: "longLength", label: "Long break", status: "Take a longer break", color: "#386f9f" }
+    };
+
+    const state = {
+      mode: "focus",
+      running: false,
+      remaining: 25 * 60,
+      total: 25 * 60,
+      sessions: 0,
+      interval: null
+    };
+
+    const timeEl = document.querySelector("#time");
+    const statusEl = document.querySelector("#status");
+    const startButton = document.querySelector("#start");
+    const skipButton = document.querySelector("#skip");
+    const resetButton = document.querySelector("#reset");
+    const progress = document.querySelector("#progress");
+    const rounds = document.querySelector("#rounds");
+    const autoStart = document.querySelector("#autoStart");
+    const soundToggle = document.querySelector("#sound");
+    const circumference = 2 * Math.PI * 94;
+
+    progress.style.strokeDasharray = circumference;
+
+    function minutesFor(mode) {
+      const input = document.querySelector(`#${modes[mode].input}`);
+      return clamp(Number.parseInt(input.value, 10) || 1, Number(input.min), Number(input.max));
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function setMode(mode, preserveRunning = false) {
+      state.mode = mode;
+      state.total = minutesFor(mode) * 60;
+      state.remaining = state.total;
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.setAttribute("aria-selected", String(tab.dataset.mode === mode));
+      });
+      document.documentElement.style.setProperty("--accent", modes[mode].color);
+      if (!preserveRunning) stop();
+      render();
+    }
+
+    function render() {
+      const minutes = Math.floor(state.remaining / 60).toString().padStart(2, "0");
+      const seconds = (state.remaining % 60).toString().padStart(2, "0");
+      const progressRatio = state.total === 0 ? 0 : state.remaining / state.total;
+      timeEl.textContent = `${minutes}:${seconds}`;
+      statusEl.textContent = state.running ? modes[state.mode].status : idleStatus();
+      startButton.textContent = state.running ? "Pause" : "Start";
+      rounds.textContent = `${state.sessions} focus ${state.sessions === 1 ? "session" : "sessions"}`;
+      progress.style.strokeDashoffset = circumference * (1 - progressRatio);
+      document.title = `${timeEl.textContent} - ${modes[state.mode].label}`;
+    }
+
+    function idleStatus() {
+      if (state.remaining !== state.total) return "Paused";
+      if (state.mode === "focus") return "Ready to focus";
+      return modes[state.mode].status;
+    }
+
+    function start() {
+      if (state.running) {
+        stop();
+        render();
+        return;
+      }
+      state.running = true;
+      state.interval = window.setInterval(tick, 1000);
+      render();
+    }
+
+    function stop() {
+      state.running = false;
+      window.clearInterval(state.interval);
+      state.interval = null;
+    }
+
+    function reset() {
+      stop();
+      state.total = minutesFor(state.mode) * 60;
+      state.remaining = state.total;
+      render();
+    }
+
+    function tick() {
+      state.remaining -= 1;
+      if (state.remaining <= 0) completeTimer();
+      render();
+    }
+
+    function completeTimer() {
+      const finishedMode = state.mode;
+      stop();
+      state.remaining = 0;
+      if (finishedMode === "focus") state.sessions += 1;
+      chime();
+      window.setTimeout(() => {
+        const nextMode = nextModeAfter(finishedMode);
+        setMode(nextMode, autoStart.checked);
+        if (autoStart.checked) start();
+      }, 450);
+    }
+
+    function nextModeAfter(mode) {
+      if (mode !== "focus") return "focus";
+      return state.sessions > 0 && state.sessions % 4 === 0 ? "long" : "short";
+    }
+
+    function chime() {
+      if (!soundToggle.checked) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      const audio = new AudioContext();
+      const gain = audio.createGain();
+      gain.connect(audio.destination);
+      gain.gain.setValueAtTime(0.0001, audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, audio.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.45);
+      [660, 880].forEach((frequency, index) => {
+        const osc = audio.createOscillator();
+        osc.frequency.value = frequency;
+        osc.type = "sine";
+        osc.connect(gain);
+        osc.start(audio.currentTime + index * 0.12);
+        osc.stop(audio.currentTime + 0.38 + index * 0.12);
+      });
+      window.setTimeout(() => audio.close(), 800);
+    }
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => setMode(tab.dataset.mode));
+    });
+
+    startButton.addEventListener("click", start);
+    resetButton.addEventListener("click", reset);
+    skipButton.addEventListener("click", () => {
+      completeTimer();
+      render();
+    });
+
+    document.querySelectorAll(".stepper button").forEach((button) => {
+      button.addEventListener("click", () => {
+        const input = document.querySelector(`#${button.dataset.step}`);
+        const next = clamp(Number(input.value) + Number(button.dataset.delta), Number(input.min), Number(input.max));
+        input.value = next;
+        if (button.dataset.step === modes[state.mode].input) reset();
+      });
+    });
+
+    document.querySelectorAll(".stepper input").forEach((input) => {
+      input.addEventListener("change", () => {
+        input.value = clamp(Number.parseInt(input.value, 10) || Number(input.min), Number(input.min), Number(input.max));
+        if (input.id === modes[state.mode].input) reset();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
